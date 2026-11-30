@@ -297,7 +297,8 @@ def save(etf, s, log):
 
 def fetch_names():
     """證交所／櫃買中心的公司簡稱，統一各家投信不同的寫法"""
-    out = {}
+    # 從上次的結果開始，某個來源失敗時才不會弄丟名稱
+    out = json.loads(NAMES.read_text("utf-8")) if NAMES.exists() else {}
     for url, kc, kn in (
         ("https://openapi.twse.com.tw/v1/opendata/t187ap03_L", "公司代號", "公司簡稱"),
         ("https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O", "SecuritiesCompanyCode", "CompanyAbbreviation"),
@@ -307,7 +308,7 @@ def fetch_names():
                 if x.get(kc) and x.get(kn):
                     out[x[kc].strip()] = x[kn].strip()
         except Exception as e:
-            print("  公司簡稱取得失敗（不影響持股）：", e)
+            print("  公司簡稱取得失敗（不影響持股）：", url, e)
     if out:
         NAMES.write_text(json.dumps(out, ensure_ascii=False), "utf-8")
 

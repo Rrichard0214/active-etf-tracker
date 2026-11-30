@@ -222,5 +222,8 @@ def allianz(code):
         time.sleep(0.5)
         b.click("顯示更多")
         b.wait(lambda t: "顯示更多" not in t, 5)
-        return parse_allianz(b.text())
+        s = parse_allianz(b.text())
+        if not s:
+            raise ValueError("安聯頁面找不到資料日期或股票合計")
+        return s
 

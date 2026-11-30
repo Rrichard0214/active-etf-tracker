@@ -25,7 +25,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: 設為台灣時間
         run: tzutil /s "Taipei Standard Time"
       - name: 抓資料
@@ -40,6 +40,8 @@ jobs:
           funds = json.load(open("data/status.json", encoding="utf-8"))["funds"]
           for etf, s in funds.items():
               print(etf, s["last"], s["error"] or "OK")
+          print("RANK", json.load(open("data/rank.json", encoding="utf-8"))["date"])
+          print("NAMES", len(json.load(open("data/names.json", encoding="utf-8"))))
       - name: 存檔
         if: github.event_name == 'schedule' || inputs.publish
         run: |
@@ -71,7 +73,7 @@ jobs:
     env:
       TZ: Asia/Taipei
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.repository.default_branch }}
       - run: python3 build.py
