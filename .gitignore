@@ -1,0 +1,4 @@
+__pycache__/
+.claude/
+CLAUDE.md
+web/data.js

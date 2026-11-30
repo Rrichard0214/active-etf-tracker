@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>主動式 ETF 買賣追蹤</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--page:#dfe4f7;--surface:#f1f1fc;--ink:#2b2a55;--ink2:#504f79;--muted:#62618b;--line:#d3d5ee;--buy:#d8324f;--sell:#0c7f56;--buyt:#b81f42;--sellt:#0a6b4a;--accent:#5b5bd6;--hold:#c3c7e6;--hover:#e3e5f8;--sun:#ffd25e;--sund:#e5ad1c;--warn:#5f4300;--warnbg:#ffe7a6}
+*{box-sizing:border-box}
+html{scrollbar-color:#a9add8 var(--page)}
+body{margin:0;background:var(--page);color:var(--ink);font:500 16px/1.55 "Chiron GoRound TC","Microsoft JhengHei UI","Microsoft JhengHei",system-ui,sans-serif}
+header{background:var(--page);border-bottom:3px solid var(--ink);position:sticky;top:0;z-index:5}
+.bar{max-width:1180px;margin:auto;padding:8px 20px;display:flex;gap:8px 20px;align-items:center;flex-wrap:wrap}
+.brand{font-weight:900;font-size:21px;color:inherit;text-decoration:none;display:flex;align-items:center;gap:8px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{padding:6px 14px;border-radius:99px;color:var(--ink);text-decoration:none;font-weight:700}
+nav a:hover{background:#cfd5f2}
+nav a.on{background:var(--ink);color:#fff3cf}
+.search{margin-left:auto;position:relative;flex:0 1 230px}
+input,select,button{font:inherit;font-weight:700;color:inherit;background:var(--surface);border:2px solid var(--ink);border-radius:12px;padding:5px 13px}
+.search input{width:100%}input::placeholder{color:var(--muted);opacity:1}
+button{cursor:pointer;border-bottom-width:4px;transition:transform .1s}
+button:hover:not(:disabled){background:#fff0c4}button:active:not(:disabled){transform:translateY(2px)}button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sug{position:absolute;left:0;right:0;top:100%;background:var(--surface);border:2px solid var(--ink);border-radius:12px;margin-top:4px;overflow:hidden}
+.sug a{display:block;padding:7px 12px;color:inherit;text-decoration:none}.sug a:hover,.sug a:focus{background:#fff0c4}
+main{max-width:1180px;margin:auto;padding:22px 20px 50px}
+main.wide,body:has(main.wide) .bar{max-width:1900px}
+.filters{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.seg{display:inline-flex;gap:6px;flex-wrap:wrap}
+.seg button[aria-pressed=true]{background:var(--sun);border-color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.tile{background:var(--surface);border-radius:18px;padding:12px 18px}
+.tile span{color:var(--ink2);font-size:14px;display:block}
+.tile b{font-size:28px;font-weight:900;line-height:1.25}
+.tile small{color:var(--ink2);font-size:14px;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid>*{min-width:0}
+section{background:var(--surface);border-radius:24px;padding:18px 22px;margin-bottom:20px}
+h1{font-size:28px;font-weight:900;line-height:1.3;margin:0 0 2px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;text-wrap:balance}
+h2{font-size:19px;font-weight:900;margin:0}
+.sub{color:var(--ink2);font-size:14px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:minmax(104px,142px) 1fr 84px;gap:10px;align-items:center;padding:4px 8px;border-radius:10px;color:inherit;text-decoration:none}
+.row:hover,.row:focus{background:var(--hover)}
+.row .nm,.div .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.row .nm i,.code{font-style:normal;color:var(--muted);font-size:13px;font-weight:500;margin-left:6px}
+.track{height:16px}.fill{height:16px;border-radius:4px 9px 9px 4px;min-width:5px}
+.row .v,.div .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-weight:700;color:var(--ink2);font-size:14px}
+th,td{text-align:right;padding:7px 9px;border-bottom:2px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+tbody tr:last-child td{border-bottom:0}
+th:first-child,td:first-child,.l{text-align:left!important}
+tbody tr:hover{background:var(--hover)}
+td a{color:inherit;font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-decoration-color:var(--hold);text-underline-offset:4px}td a:hover{text-decoration-color:var(--accent)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.tag{font-size:12px;font-weight:700;background:var(--sun);border-radius:99px;padding:1px 9px;color:#4c3700;margin-left:6px;white-space:nowrap}
+.note{background:var(--warnbg);color:var(--warn);border-radius:16px;padding:11px 16px;margin-bottom:16px;font-weight:700}
+.empty{color:var(--ink2);padding:8px 0;margin:0}
+#tip{position:fixed;pointer-events:none;z-index:9;background:var(--ink);color:#fff6df;padding:9px 14px;border-radius:14px;font-size:14px;display:none;max-width:300px}
+#tip div{display:flex;justify-content:space-between;gap:18px}
+details{color:var(--ink2);font-size:15px}summary{cursor:pointer;font-weight:700}
+svg text{fill:var(--ink2);font-size:13px;font-weight:700;font-family:inherit}
+.pet{flex:none;overflow:visible;vertical-align:middle}
+.pet text{fill:var(--ink);font-weight:900}
+a:hover>.pet,.box:hover .pet,.seat:hover .pet{animation:hop .45s ease-out}
+@keyframes hop{0%,100%{transform:none}35%{transform:translateY(-6px) rotate(-4deg)}70%{transform:translateY(0) rotate(3deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.beam{overflow-x:auto}.beam svg{min-width:760px;display:block}
+.beam text.amt{fill:var(--ink);font-size:15px}
+.nap{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-weight:700;font-size:14px;color:var(--ink2)}
+.nap a{display:flex;align-items:center;gap:6px;color:inherit;text-decoration:none}
+.ends{display:flex;justify-content:space-between;font-weight:900;font-size:18px}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:18px;align-items:start}
+.box{background:var(--surface);border-radius:24px;overflow:hidden;min-width:0;padding-bottom:12px}
+.box .top{display:grid;grid-template-columns:66px 1fr;gap:12px;align-items:center;padding:12px 16px 10px}
+.box h2{font-size:18px;line-height:1.3}
+.box h2 a{color:inherit;text-decoration:none}.box h2 a:hover{text-decoration:underline;text-decoration-thickness:2px}
+.rk{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:99px;background:var(--ink);color:#fff3cf;font-size:14px;margin-right:7px;padding:0 6px}
+.box .meta{font-size:14px;color:var(--ink);font-weight:500}
+.say{margin:10px 16px 8px;font-weight:700;font-size:15px;display:flex;justify-content:space-between;gap:10px}
+.split{display:flex;gap:3px;height:12px;margin:0 16px 8px}
+.split i{display:block;border-radius:6px;min-width:6px}
+.box .empty{padding:2px 16px 8px}.box .sub{padding:0 16px;margin:6px 0 0}
+.t{display:grid;grid-template-columns:1fr auto 78px;gap:0 12px;padding:6px 10px;margin:0 6px;border-radius:12px;color:inherit;text-decoration:none;font-size:16px;font-weight:700;align-items:baseline}
+.t.hd{color:var(--ink2);font-size:13px;padding-block:2px}
+.t>:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
+.t .keep{grid-column:1/-1;display:flex;gap:2px;height:8px;margin-top:3px}
+.keep i{display:block;border-radius:4px}
+.t:not(.hd):hover,.t:focus{background:var(--hover)}
+.t.hl{background:var(--sun)}
+.up{color:var(--buyt)}.dn{color:var(--sellt)}
+.t.hl .up{color:#941433}.t.hl .dn{color:#07523a}
+.key{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:14px;color:var(--ink2);font-weight:700;margin-bottom:14px}
+.div{display:grid;grid-template-columns:minmax(150px,230px) 1fr 92px;gap:10px;align-items:center;padding:3px 8px;border-radius:12px;color:inherit;text-decoration:none}
+.div:hover,.div:focus{background:var(--hover)}
+.div .ax{position:relative;height:18px}
+.div .ax:before{content:"";position:absolute;left:50%;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:var(--hold)}
+.div .ax i{position:absolute;top:1px;height:16px;min-width:5px}
+.mx{border-collapse:separate;border-spacing:3px;width:auto;font-size:14px}
+.mx th,.mx td{border:0;padding:5px 6px}
+.mx thead th{font-size:13px;text-align:center}.mx th a{color:inherit;text-decoration:none}.mx th a:hover{text-decoration:underline}
+.mx td.c{min-width:62px;text-align:center;border-radius:10px;background:#e6e8f8;font-weight:700;font-size:13px}
+.mx tbody tr:hover{background:none}
+.wb{display:inline-block;width:120px;height:11px;vertical-align:middle;margin-right:8px;text-align:left}
+.wb i{display:block;height:11px;border-radius:3px 6px 6px 3px;background:var(--accent)}
+.cols rect.hit{fill:transparent;cursor:pointer}
+@media(max-width:800px){.grid{grid-template-columns:1fr;gap:0}main{padding:16px 12px 40px}section{padding:16px}.search{flex:1 1 100%;margin:0}.tile b{font-size:23px}h1{font-size:24px}header{position:static}.div{grid-template-columns:118px 1fr 82px}.div .pet{display:none}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+<a class="brand" href="#/"><span id="logo"></span>主動式 ETF 買賣追蹤</a>
+<nav aria-label="主選單"><a href="#/" data-n="">總覽</a><a href="#/board" data-n="board">15 檔並排</a><a href="#/etf" data-n="etf">看 ETF</a><a href="#/stock" data-n="stock">看個股</a></nav>
+<div class="search"><input id="q" type="search" placeholder="搜尋股票或 ETF" aria-label="搜尋股票或 ETF" autocomplete="off"><div class="sug" id="sug" hidden></div></div>
+</div></header>
+<main id="app"></main>
+<div id="tip" role="status"></div>
+<script src="data.js"></script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), app=$('#app'), D=window.DATA;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+if(!D){app.innerHTML='<p class="empty">還沒有資料。請先執行「update.bat」。</p>';throw new Error('no data');}
+const nm=c=>D.names[c]||c;
+const C=D.changes.map(a=>({date:a[0],f:a[1],c:a[2],k:a[3],s0:a[4],s1:a[5],act:a[6],p:a[7]||0,w0:a[8],w1:a[9],split:a[10]}));
+const FID=Object.keys(D.funds), COS=[...new Set(FID.map(f=>D.funds[f].co))];
+// 期間內才成立的基金：第一批買進屬於建倉
+const ISSUER={'00406A':'中信','00984A':'安聯'};
+const late=f=>D.funds[f].days[0][0]>D.dates[3];
+const isNew=f=>late(f)&&!(f in ISSUER); // ISSUER 裡的只是比較晚接上，不是新成立
+const START=FID.filter(f=>!late(f)).map(f=>D.funds[f].days[0][0]).sort().pop();
+const DATES=D.dates.filter(d=>d>START);
+const st={date:DATES[DATES.length-1],n:1,co:''};
+const yi=v=>{const a=Math.abs(v)/1e8;return a.toFixed(a>=100?0:a>=10?1:2)};
+const syi=v=>(Math.abs(v)<5e5?'':v>0?'+':'−')+yi(v)+' 億';
+const lots=s=>{const a=Math.abs(s)/1000;return a.toLocaleString('zh-TW',{maximumFractionDigits:a<10?1:0})};
+const slots=s=>s?(s>0?'+':'−')+lots(s):'0';
+const pct=v=>(v>0?'+':v<0?'−':'')+Math.abs(v*100).toFixed(1)+'%';
+const dot=v=>`<span class="dot" style="background:var(--${v>0?'buy':'sell'})"></span>`;
+const slink=c=>`<a href="#/stock/${esc(c)}">${esc(nm(c))}</a><span class="code">${esc(c)}</span>`;
+const flink=f=>`<a href="#/etf/${f}">${esc(D.funds[f].name)}</a><span class="code">${f}</span>`;
+const KIND={new:'新進場',exit:'清倉',add:'加碼',cut:'減碼'};
+
+function windowDates(date,n){const i=DATES.indexOf(date);return new Set(DATES.slice(Math.max(0,i-n+1),i+1));}
+// 期間彙總到「ETF × 股票」
+function agg(date,n,fids){
+  const w=windowDates(date,n),m=new Map();
+  for(const x of C){
+    if(!w.has(x.date)||!fids.includes(x.f))continue;
+    const key=x.f+x.c;let r=m.get(key);
+    if(!r)m.set(key,r={f:x.f,c:x.c,s0:x.s0,act:0,val:0,split:false});
+    r.s1=x.s1;
+    if(x.split)r.split=true;else{r.act+=x.act;r.val+=x.act*x.p;}
+  }
+  return [...m.values()].map(r=>(r.kind=!r.s0&&r.s1?'new':r.s0&&!r.s1?'exit':r.act>0?'add':'cut',r));
+}
+function byStock(rows){
+  const m=new Map();
+  for(const r of rows){if(!r.act)continue;
+    let s=m.get(r.c);if(!s)m.set(r.c,s={c:r.c,act:0,val:0,buy:0,sell:0,list:[]});
+    s.act+=r.act;s.val+=r.val;r.act>0?s.buy++:s.sell++;s.list.push(r);}
+  return [...m.values()];
+}
+function filters(withCo=true){
+  const i=DATES.indexOf(st.date);
+  return `<div class="filters"><span class="seg"><button data-step="-1" aria-label="前一個交易日" ${i<=0?'disabled':''}>‹</button>
+  <select id="date" aria-label="日期">${DATES.slice().reverse().map(d=>`<option ${d===st.date?'selected':''}>${d}</option>`).join('')}</select>
+  <button data-step="1" aria-label="後一個交易日" ${i>=DATES.length-1?'disabled':''}>›</button></span>
+  <span class="seg" role="group" aria-label="期間">${[[1,'當日'],[5,'近 5 日'],[20,'近 20 日']].map(([n,t])=>`<button data-n="${n}" aria-pressed="${st.n===n}">${t}</button>`).join('')}</span>
+  ${withCo?`<span class="seg" role="group" aria-label="投信">${['',...COS].map(c=>`<button data-co="${c}" aria-pressed="${st.co===c}">${c||'全部投信'}</button>`).join('')}</span>`:''}</div>`;
+}
+function bars(list,max,cls){
+  if(!list.length)return '<p class="empty">這段期間沒有</p>';
+  return list.map(s=>{
+    const tip=s.list.slice().sort((a,b)=>Math.abs(b.val)-Math.abs(a.val)).map(r=>[D.funds[r.f].name,slots(r.act)+' 張']);
+    return `<a class="row" href="#/stock/${esc(s.c)}" data-tip="${esc(JSON.stringify(tip))}"><span class="nm">${esc(nm(s.c))}<i>${esc(s.c)}</i></span>
+    <span class="track"><span class="fill" style="display:block;width:${Math.max(.5,Math.abs(s.val)/max*100)}%;background:var(--${cls})"></span></span><span class="v">${syi(s.val)}</span></a>`}).join('');
+}
+// 每日買賣直條圖：上紅買、下綠賣
+function colChart(data,id,label,unit,fmt){
+  const W=1100,H=220,L=70,R=10,T=12,B=26,hi=Math.max(0,...data.map(d=>d.b))*1.08||1,lo=Math.min(0,...data.map(d=>d.s))*1.08;
+  const Y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo||1)),step=(W-L-R)/data.length,bw=Math.min(24,step*.62);
+  const span=hi-lo,raw=span/4,mag=10**Math.floor(Math.log10(raw)),tk=[1,2,5,10].map(m=>m*mag).find(x=>x>=raw);
+  let g='';for(let v=Math.ceil(lo/tk)*tk;v<=hi+1e-9;v+=tk)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--${Math.abs(v)<1e-9?'muted':'line'})"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${fmt(v)}</text>`;
+  return `<svg class="cols" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${label}">${g}${data.map((d,i)=>{
+    const x=L+step*i+(step-bw)/2;
+    return `${d.date===st.date&&id==='day'?`<rect x="${L+step*i}" y="${T}" width="${step}" height="${H-T-B}" rx="8" fill="#ffe9ad"/>`:''}
+    ${d.b>0?`<rect x="${x}" y="${Y(d.b)}" width="${bw}" height="${Math.max(1,Y(0)-Y(d.b)-1)}" rx="6" fill="var(--buy)"/>`:''}${d.s<0?`<rect x="${x}" y="${Y(0)+1}" width="${bw}" height="${Math.max(1,Y(d.s)-Y(0)-1)}" rx="6" fill="var(--sell)"/>`:''}
+    ${i%Math.ceil(data.length/12)?'':`<text x="${x+bw/2}" y="${H-7}" text-anchor="middle">${d.date.slice(5).replace('-','/')}</text>`}
+    <rect class="hit" x="${L+step*i}" y="0" width="${step}" height="${H}" ${id==='day'?`data-day="${d.date}"`:''} data-tip="${esc(JSON.stringify([[d.date,''],['買進',fmt(d.b)+unit],['賣出',fmt(Math.abs(d.s))+unit],['淨額',(d.b+d.s>=0?'+':'−')+fmt(Math.abs(d.b+d.s))+unit]]))}"/>`}).join('')}</svg>`;
+}
+const key2=`<div class="key"><span>${dot(1)}買進（向上）</span><span>${dot(-1)}賣出（向下）</span></div>`;
+// 以中線為 0 的左右橫條
+function divBars(list){
+  const m=Math.max(1,...list.map(x=>Math.abs(x.v)));
+  return list.map(x=>`<a class="div" href="${x.href}" data-tip="${esc(JSON.stringify(x.tip))}"><span class="nm">${x.name}</span><span class="ax">${x.v?`<i style="${x.v>0?'left:50%;border-radius:0 8px 8px 0':'right:50%;border-radius:8px 0 0 8px'};width:${Math.abs(x.v)/m*50}%;background:var(--${x.v>0?'buy':'sell'})"></i>`:''}</span><span class="v">${x.v?syi(x.v):'無買賣'}</span></a>`).join('');
+}
+// 股票 × ETF 熱圖：深淺代表金額，格內文字帶正負號
+function matrix(rows,fids){
+  const S=byStock(rows).sort((a,b)=>b.list.reduce((x,r)=>x+Math.abs(r.val),0)-a.list.reduce((x,r)=>x+Math.abs(r.val),0)).slice(0,20);
+  if(!S.length)return '<p class="empty">這段期間沒有</p>';
+  const cols=fids.filter(f=>S.some(s=>s.list.some(r=>r.f===f))),max=Math.max(...S.flatMap(s=>s.list.map(r=>Math.abs(r.val))));
+  return `<div class="tw"><table class="mx"><thead><tr><th class="l">股票</th>${cols.map(f=>`<th title="${esc(D.funds[f].name)}"><a href="#/etf/${f}">${f}</a></th>`).join('')}</tr></thead><tbody>${S.map(s=>`<tr><td class="l">${slink(s.c)}</td>${cols.map(f=>{
+    const r=s.list.find(x=>x.f===f);if(!r)return '<td class="c"></td>';
+    const a=Math.round(12+58*Math.sqrt(Math.abs(r.val)/max));
+    return `<td class="c" style="background:color-mix(in srgb,var(--${r.act>0?'buy':'sell'}) ${a}%,var(--surface))" data-tip="${esc(JSON.stringify([[nm(s.c),''],[D.funds[f].name,slots(r.act)+' 張'],['估計金額',syi(r.val)]]))}">${r.act>0?'+':'−'}${yi(r.val)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function board(){
+  const list=D.rank.list.slice(0,15),i=DATES.indexOf(st.date);
+  const box=([f,name,size],k)=>{
+    const F=D.funds[f],cur=F&&F.days.find(d=>d[0]===st.date),c=petOf(f)[1];
+    const rows=cur?agg(st.date,1,[f]):[],tr=rows.filter(r=>r.act).sort((a,b)=>b.val-a.val),sp=rows.filter(r=>r.split&&!r.act);
+    const b=tr.filter(r=>r.val>0).reduce((a,r)=>a+r.val,0),s=tr.filter(r=>r.val<0).reduce((a,r)=>a-r.val,0);
+    const head=`<div class="top" style="background:color-mix(in srgb,${c} 48%,var(--surface))">${pet(f,!cur||cur===F.days[0]?'hide':moodOf(b-s),66)}<div><h2><span class="rk">${k+1}</span><a ${F?`href="#/etf/${f}"`:''}>${esc(F?F.name:name)}</a></h2><div class="meta">${f}，規模${cur?'':'約'} ${Math.round((cur?cur[3]:size)/1e8).toLocaleString()} 億${F&&isNew(f)?'<span class="tag">建倉期</span>':''}</div></div></div>`;
+    if(!F)return `<article class="box">${head}<p class="say"><span>持股資料還沒接上</span></p></article>`;
+    if(!cur)return `<article class="box">${head}<p class="say"><span>${st.date.slice(5).replace('-','/')} 的持股還沒公布</span></p></article>`;
+    if(cur===F.days[0])return `<article class="box">${head}<p class="say"><span>第一天的資料，隔天起才能比出買賣</span></p></article>`;
+    return `<article class="box">${head}${tr.length?`<p class="say"><span class="up">${b?`買 ${yi(b)} 億`:'沒有買'}</span><span class="dn">${s?`賣 ${yi(s)} 億`:'沒有賣'}</span></p>`:'<p class="say"><span>這天休息，沒有買賣</span></p>'}
+    ${b+s?`<div class="split" data-tip="${esc(JSON.stringify([['買進',yi(b)+' 億'],['賣出',yi(s)+' 億']]))}">${b?`<i style="flex:${b};background:var(--buy)"></i>`:''}${s?`<i style="flex:${s};background:var(--sell)"></i>`:''}</div>`:''}
+    ${tr.length?`<div class="t hd"><span>股票</span><span>買賣張數</span><span>剩餘張數</span></div>`+tr.map(r=>{
+      const m=Math.max(r.s0,r.s1),up=r.act>0,d=r.s1-r.s0;
+      return `<a class="t" href="#/stock/${esc(r.c)}" data-c="${esc(r.c)}" data-tip="${esc(JSON.stringify([[nm(r.c)+' '+r.c,KIND[r.kind]],['原有',lots(r.s0)+' 張'],['買賣',slots(d)+' 張'+(r.s0&&r.s1?'（'+pct(d/r.s0)+'）':'')],['剩餘',lots(r.s1)+' 張'],['估計金額',syi(r.val)]]))}"><span>${esc(nm(r.c))}${r.kind==='new'||r.kind==='exit'?`<span class="tag">${KIND[r.kind]}</span>`:''}</span><span class="${up?'up':'dn'}">${slots(d)}</span><span>${lots(r.s1)}</span><span class="keep">${r.s0&&r.s1?`<i style="flex:${Math.min(r.s0,r.s1)/m};background:var(--hold)"></i>`:''}<i style="flex:${Math.abs(d)/m};min-width:4px;background:var(--${up?'buy':'sell'})"></i></span></a>`}).join(''):''}
+    ${sp.length?`<p class="sub">疑似配股或分割：${sp.map(r=>esc(nm(r.c))).join('、')}</p>`:''}</article>`};
+  app.innerHTML=`<h1>規模前 15 大台股主動式 ETF</h1><p class="sub">依 ${D.rank.date} 的發行單位數 × 收盤價排名，只含投資國內的 ETF</p>
+  <div class="filters"><span class="seg"><button data-step="-1" aria-label="前一個交易日" ${i<=0?'disabled':''}>‹</button>${DATES.slice(-8).map(d=>`<button data-d="${d}" aria-pressed="${d===st.date}">${d.slice(5).replace('-','/')}</button>`).join('')}${DATES.slice(-8).includes(st.date)?'':`<button aria-pressed="true">${st.date.slice(5).replace('-','/')}</button>`}<button data-step="1" aria-label="後一個交易日" ${i>=DATES.length-1?'disabled':''}>›</button></span></div>
+  <div class="key"><span>${dot(1)}買進</span><span>${dot(-1)}賣出</span><span><span class="dot" style="background:var(--hold)"></span>續抱</span><span>滑過一檔股票，其他格的同一檔會一起亮起</span></div>
+  <div class="board">${list.map(box).join('')}</div>`;
+}
+// 每家投信一種小動物，表情代表當天（或期間）的淨買賣
+const PET={統一:['cat','#ffc27a'],野村:['fox','#ff9f7f'],群益:['bear','#d3a98a'],復華:['rabbit','#f9bfd8'],國泰:['koala','#a9b8e8'],富邦:['chick','#ffdd6b'],凱基:['panda','#ddd2f7'],中信:['mouse','#cbb2f0'],安聯:['seal','#9fd3ee']};
+const petOf=f=>PET[D.funds[f]?D.funds[f].co:ISSUER[f]]||['bear','#d3a98a'];
+const moodOf=v=>v>0?'buy':v<0?'sell':'nap';
+function pet(f,mood,size,attr=''){
+  const [k,c]=petOf(f),I='#2b2a55',S=`stroke="${I}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"`,both=(a)=>a+`<g transform="matrix(-1 0 0 1 64 0)">${a}</g>`;
+  const ears={
+    cat:both(`<path d="M11 32 9 9q0-2 2-1l17 11z" fill="${c}" ${S}/><path d="m14 22-1-8 7 4z" fill="#ff9aa8"/>`),
+    fox:both(`<path d="M9 33 5 4q0-2 2-1l22 15z" fill="${c}" ${S}/><path d="M12 20 9 9l9 7z" fill="${I}"/>`),
+    bear:both(`<circle cx="14" cy="19" r="9" fill="${c}" ${S}/><circle cx="14" cy="19" r="4" fill="#f4d8c4"/>`),
+    rabbit:both(`<ellipse cx="22" cy="8" rx="7" ry="17" fill="${c}" transform="rotate(-8 22 8)" ${S}/><ellipse cx="22" cy="9" rx="3" ry="11" fill="#ff8fb0" transform="rotate(-8 22 9)"/>`),
+    koala:both(`<circle cx="10" cy="26" r="12" fill="${c}" ${S}/><circle cx="10" cy="26" r="6" fill="#f6c9dc"/>`),
+    chick:`<path d="M32 17q-7-5-5-12 4 1 5 6 1-7 6-8 2 8-6 14z" fill="${c}" ${S}/>`,
+    panda:both(`<circle cx="13" cy="19" r="9" fill="${I}"/>`),
+    mouse:both(`<circle cx="12" cy="17" r="12" fill="${c}" ${S}/><circle cx="12" cy="17" r="6.5" fill="#ffc1d6"/>`),
+    seal:''}[k];
+  const head=`<ellipse cx="32" cy="38" rx="26" ry="22" fill="${c}" ${S}/>`;
+  const mask=k==='fox'?`<path d="M8 43q12-5 24 8 12-13 24-8-4 17-24 17T8 43z" fill="#fff3ea"/>`:k==='panda'?both(`<ellipse cx="20" cy="36" rx="7.5" ry="8.5" fill="#57558a" transform="rotate(20 20 36)"/>`):k==='seal'?both(`<path d="M14 47h-9M15 50l-8 4" fill="none" ${S} stroke-width="1.8"/>`):'';
+  const ec=k==='panda'?'#fff':I,es=`fill="none" stroke="${ec}" stroke-width="3" stroke-linecap="round"`;
+  const eyes={buy:`<path d="M16 37q4-6 8 0M40 37q4-6 8 0" ${es}/>`,sell:`<circle cx="20" cy="36" r="3.4" fill="${ec}"/><circle cx="44" cy="36" r="3.4" fill="${ec}"/><path d="M15 29l7-3M49 29l-7-3" fill="none" stroke="${I}" stroke-width="2.4" stroke-linecap="round"/>`,nap:`<path d="M16 35q4 5 8 0M40 35q4 5 8 0" ${es}/>`,hide:`<circle cx="20" cy="36" r="3" fill="${ec}"/><circle cx="44" cy="36" r="3" fill="${ec}"/>`}[mood];
+  const nose=k==='chick'?`<path d="M27 41h10l-5 6z" fill="#ff9d3b" ${S} stroke-width="2"/>`:k==='koala'?`<ellipse cx="32" cy="42" rx="4.5" ry="6" fill="${I}"/>`:`<ellipse cx="32" cy="42" rx="3.2" ry="2.3" fill="${I}"/>`;
+  const my=k==='koala'||k==='chick'?51:47;
+  const mouth={buy:`<path d="M26 ${my}q6 8 12 0z" fill="#d8324f" ${S} stroke-width="2"/>`,sell:`<ellipse cx="32" cy="${my+3}" rx="3" ry="3.6" fill="${I}"/>`,nap:`<path d="M28 ${my+1}q4 3 8 0" fill="none" ${S} stroke-width="2.2"/>`,hide:`<path d="M27 ${my+2}h10" fill="none" ${S} stroke-width="2.2"/>`}[mood];
+  const cheeks=`<ellipse cx="12.5" cy="45" rx="4.5" ry="3" fill="#ff7f97" opacity=".55"/><ellipse cx="51.5" cy="45" rx="4.5" ry="3" fill="#ff7f97" opacity=".55"/>`;
+  const mark={buy:`<circle cx="55" cy="56" r="9" fill="#d8324f" ${S} stroke-width="2"/><path d="M55 51v10M50 56h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,sell:`<circle cx="55" cy="56" r="9" fill="#0c7f56" ${S} stroke-width="2"/><path d="M50 56h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,nap:`<text x="50" y="16" font-size="17">z</text><text x="60" y="6" font-size="12">z</text>`,hide:`<text x="51" y="18" font-size="22">?</text>`}[mood];
+  const name={buy:'淨買進',sell:'淨賣出',nap:'沒有買賣',hide:'沒有資料'}[mood];
+  return `<svg class="pet" viewBox="0 -12 66 78" width="${size}" height="${size*78/66}" role="img" aria-label="${name}" ${attr}>${ears}${head}${mask}${eyes}${nose}${mouth}${cheeks}${mark}</svg>`;
+}
+// 買賣蹺蹺板：左邊淨買進、右邊淨賣出，往金額大的一邊沉
+function seesaw(net){
+  const L=net.filter(x=>x.v>0).sort((a,b)=>a.v-b.v),R=net.filter(x=>x.v<0).sort((a,b)=>b.v-a.v),Z=net.filter(x=>!x.v);
+  const b=L.reduce((a,x)=>a+x.v,0),s=-R.reduce((a,x)=>a+x.v,0);
+  const ang=b+s?-Math.max(-8,Math.min(8,(b-s)/(b+s)*14)):0,py=230,top=Math.max(0,py-135-Math.sin(Math.abs(ang)*Math.PI/180)*500);
+  const side=(list,sg)=>{const sp=Math.min(230,470/Math.max(1,list.length)),sz=Math.min(92,sp*.94);
+    return list.map((x,i)=>{const cx=550+sg*(34+sp*(i+.5)),h=sz*78/66;
+      return `<a class="seat" href="#/etf/${x.f}" data-tip="${esc(JSON.stringify([[D.funds[x.f].name,''],['淨額',syi(x.v)],...x.tip]))}"><g>${pet(x.f,moodOf(x.v),sz,`x="${cx-sz/2}" y="${py-h+2}"`)}${sp>50?`<text class="amt" x="${cx}" y="${py-h-6}" text-anchor="middle">${x.v>0?'+':'−'}${yi(x.v)}</text>`:''}</g></a>`}).join('')};
+  return `<div class="ends"><span class="up">淨買進 ${yi(b)} 億</span><span class="dn">淨賣出 ${yi(s)} 億</span></div>
+  <div class="beam"><svg viewBox="0 ${top.toFixed(0)} 1100 ${(350-top).toFixed(0)}" width="100%" role="img" aria-label="淨買進合計 ${yi(b)} 億，淨賣出合計 ${yi(s)} 億">
+  <path d="M0 338q60-14 120 0t120 0 120 0 120 0 120 0 120 0 120 0 120 0 140 0V350H0z" fill="#b9c3ec"/>
+  <path d="M550 ${py+6} 604 336H496z" fill="#ffd25e" stroke="#2b2a55" stroke-width="3" stroke-linejoin="round"/><circle cx="550" cy="300" r="13" fill="#fff0c4" stroke="#2b2a55" stroke-width="3"/>
+  <g transform="rotate(${ang.toFixed(2)} 550 ${py+8})"><rect x="40" y="${py}" width="1020" height="16" rx="8" fill="#8f8fe6" stroke="#2b2a55" stroke-width="3"/>${side(L,-1)}${side(R,1)}</g></svg></div>
+  ${Z.length?`<div class="nap"><span>休息中</span>${Z.map(x=>`<a href="#/etf/${x.f}">${pet(x.f,'nap',38)}${esc(D.funds[x.f].name)}</a>`).join('')}</div>`:''}`;
+}
+function overview(){
+  const fids=FID.filter(f=>!st.co||D.funds[f].co===st.co), rows=agg(st.date,st.n,fids), S=byStock(rows);
+  const buy=S.filter(s=>s.val>0).sort((a,b)=>b.val-a.val), sell=S.filter(s=>s.val<0).sort((a,b)=>a.val-b.val);
+  const max=Math.max(1,...S.map(s=>Math.abs(s.val)));
+  const tb=rows.filter(r=>r.val>0).reduce((a,r)=>a+r.val,0), ts=rows.filter(r=>r.val<0).reduce((a,r)=>a+r.val,0);
+  const nw=rows.filter(r=>r.kind==='new').sort((a,b)=>b.val-a.val), ex=rows.filter(r=>r.kind==='exit').sort((a,b)=>a.val-b.val);
+  const upd=fids.filter(f=>D.funds[f].days.some(d=>d[0]===st.date));
+  const sync=S.filter(s=>Math.max(s.buy,s.sell)>=2&&Math.min(s.buy,s.sell)===0).sort((a,b)=>(b.buy+b.sell)-(a.buy+a.sell)||Math.abs(b.val)-Math.abs(a.val)).slice(0,20);
+  const splits=[...new Set(rows.filter(r=>r.split).map(r=>r.c))];
+  const errs=D.status?Object.entries(D.status.funds).filter(([f,s])=>s.error&&D.funds[f]&&s.last<D.dates[D.dates.length-1]):[];
+  const daily=DATES.map(d=>{let b=0,s=0;for(const r of agg(d,1,fids))r.val>0?b+=r.val:s+=r.val;return{date:d,b:b/1e8,s:s/1e8}});
+  const net=fids.filter(f=>D.funds[f].days[0][0]<st.date).map(f=>{const r=rows.filter(x=>x.f===f),b=r.reduce((a,x)=>a+Math.max(0,x.val),0),s=r.reduce((a,x)=>a+Math.min(0,x.val),0);
+    return{f,name:pet(f,moodOf(b+s),30)+' '+esc(D.funds[f].name)+(isNew(f)?'<span class="tag">建倉期</span>':''),href:'#/etf/'+f,v:b+s,tip:[['買進',yi(b)+' 億'],['賣出',yi(s)+' 億']]}}).sort((a,b)=>b.v-a.v);
+  const evt=(list,t)=>list.length?`<div class="tw"><table><thead><tr><th>股票</th><th class="l">ETF</th><th>張數</th><th>估計金額</th></tr></thead><tbody>${list.slice(0,40).map(r=>`<tr><td>${slink(r.c)}</td><td class="l">${esc(D.funds[r.f].name)}${isNew(r.f)&&t==='n'?'<span class="tag">建倉期</span>':''}</td><td>${lots(r.s1||r.s0)}</td><td>${syi(r.val)}</td></tr>`).join('')}</tbody></table></div>${list.length>40?`<p class="sub">另有 ${list.length-40} 筆，可用投信篩選查看</p>`:''}`:'<p class="empty">這段期間沒有</p>';
+  app.innerHTML=filters()+
+  (errs.length?`<div class="note">⚠ 這些 ETF 上次更新沒有成功：${errs.map(([f])=>f).join('、')}。顯示的是先前的資料。</div>`:'')+
+  (upd.length<fids.length?`<div class="note">⚠ ${st.date} 只有 ${upd.length}／${fids.length} 檔 ETF 已公布，尚缺：${fids.filter(f=>!upd.includes(f)).join('、')}</div>`:'')+
+  `<section><h2>買賣蹺蹺板</h2><p class="sub">坐左邊的 ETF 淨買進，坐右邊的淨賣出，離中間越遠金額越大（單位億）</p>${seesaw(net)}</section>
+  <section><h2>每日買賣金額</h2><p class="sub">單位億元，點任一天可切換日期</p>${key2}${colChart(daily,'day','每日買賣金額',' 億',v=>Math.abs(v)<.05?'0':v.toFixed(Math.abs(v)<10&&v%1?1:0))}</section>
+  <div class="tiles"><div class="tile"><span>買進合計</span><b>${yi(tb)} <small>億</small></b></div><div class="tile"><span>賣出合計</span><b>${yi(ts)} <small>億</small></b></div>
+  <div class="tile"><span>淨買賣</span><b>${tb+ts>=0?'+':'−'}${yi(tb+ts)} <small>億</small></b></div><div class="tile"><span>新進場</span><b>${nw.length} <small>筆</small></b></div><div class="tile"><span>清倉</span><b>${ex.length} <small>筆</small></b></div><div class="tile"><span>已公布</span><b>${upd.length}<small>／${fids.length} 檔</small></b></div></div>
+  <div class="grid"><section><h2>${dot(1)}買超前 15 名</h2><p class="sub">金額為估計值，兩張圖同一比例尺</p>${bars(buy.slice(0,15),max,'buy')}</section>
+  <section><h2>${dot(-1)}賣超前 15 名</h2><p class="sub">滑過可看是哪幾檔 ETF，點選看個股</p>${bars(sell.slice(0,15),max,'sell')}</section></div>
+  <section><h2>各 ETF 淨買賣</h2><p class="sub">往右是淨買進，往左是淨賣出</p>${divBars(net)}</section>
+  <section><h2>誰在買賣同一檔股票</h2><p class="sub">買賣金額最大的 20 檔股票；格內是估計金額（億），+ 買進、− 賣出，顏色越深金額越大</p>${matrix(rows,fids)}</section>
+  <section><h2>多檔 ETF 同步買賣</h2><p class="sub">至少 2 檔同方向，且沒有任何一檔反向</p>${sync.length?`<div class="tw"><table><thead><tr><th>股票</th><th class="l">方向</th><th>ETF 檔數</th><th>張數</th><th>估計金額</th><th class="l">哪幾檔</th></tr></thead><tbody>${sync.map(s=>`<tr><td>${slink(s.c)}</td><td class="l">${dot(s.val)}${s.val>0?'同步買進':'同步賣出'}</td><td>${s.list.length}</td><td>${slots(s.act)}</td><td>${syi(s.val)}</td><td class="l">${s.list.map(r=>r.f).join('、')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">這段期間沒有</p>'}</section>
+  <div class="grid"><section><h2>新進場</h2><p class="sub">期初沒有、期末持有</p>${evt(nw,'n')}</section><section><h2>清倉</h2><p class="sub">期初持有、期末全部賣出</p>${evt(ex,'x')}</section></div>
+  <section><h2>各 ETF 明細</h2><p class="sub">單位數增減反映投資人申購或買回，與經理人買賣常差一天以上</p><div class="tw"><table><thead><tr><th>ETF</th><th>買進</th><th>賣出</th><th>淨買賣</th><th>變動檔數</th><th>單位數變化</th><th>規模</th></tr></thead><tbody>${fids.map(f=>{
+    const r=rows.filter(x=>x.f===f),b=r.filter(x=>x.val>0).reduce((a,x)=>a+x.val,0),s=r.filter(x=>x.val<0).reduce((a,x)=>a+x.val,0);
+    const ds=D.funds[f].days.filter(d=>d[0]<=st.date),e=ds[ds.length-1],first=[...windowDates(st.date,st.n)][0],o=ds.filter(d=>d[0]<first).pop()||ds[0];
+    return e?`<tr><td>${flink(f)}${isNew(f)?'<span class="tag">建倉期</span>':''}</td><td>${yi(b)} 億</td><td>${yi(s)} 億</td><td>${syi(b+s)}</td><td>${r.length}</td><td>${pct(e[1]/o[1]-1)}</td><td>${Math.round(e[3]/1e8).toLocaleString()} 億</td></tr>`:''}).join('')}</tbody></table></div></section>`+
+  (splits.length?`<p class="sub">疑似配股或分割，已排除在買賣之外：${splits.map(c=>esc(nm(c))+' '+esc(c)).join('、')}</p>`:'')+about();
+}
+function about(){return `<details><summary>這些數字怎麼來的？</summary>
+<ul><li>資料來自${COS.join('、')}投信官網每日公布的持股，相鄰兩個交易日的股數相減就是買賣動向。</li>
+<li>只看得到一天的淨變化，看不到盤中買賣次數和成交價。金額＝股數變化 × 當日參考價，是估計值。</li>
+<li>若六成以上持股以相同比例變動，視為申購或買回造成，不算經理人的主動買賣。</li>
+<li>疑似配股、分割會排除，但幅度小又只有一檔 ETF 持有時可能抓不到。</li>
+<li>「建倉期」是期間內才成立的 ETF，大量買進屬於正常布局。</li>
+<li>期貨部位沒有納入。本頁只整理公開資訊，不是投資建議。</li></ul>
+<p>資料產生時間：${esc(D.built.replace('T',' '))}</p></details>`;}
+function etf(f){
+  if(!D.funds[f])f=FID[0];
+  const F=D.funds[f],rows=agg(st.date,st.n,[f]),m=new Map(rows.map(r=>[r.c,r]));
+  const last=F.days[F.days.length-1],cur=F.days.filter(d=>d[0]<=st.date).pop();
+  const mv=rows.filter(r=>r.act||r.split).sort((a,b)=>b.val-a.val);
+  app.innerHTML=`<h1>${pet(f,moodOf(rows.reduce((a,r)=>a+r.val,0)),64)}${esc(F.name)} <span class="code">${f}</span>${isNew(f)?'<span class="tag">建倉期</span>':''}</h1><p class="sub">${esc(F.co)}投信，最新資料 ${last[0]}</p>
+  <div class="filters"><select id="pick" aria-label="選擇 ETF">${FID.map(x=>`<option value="${x}" ${x===f?'selected':''}>${x} ${esc(D.funds[x].name)}</option>`).join('')}</select></div>${filters(false)}
+  <div class="tiles"><div class="tile"><span>規模</span><b>${cur?Math.round(cur[3]/1e8).toLocaleString():'–'} <small>億</small></b></div><div class="tile"><span>每單位淨值</span><b>${cur?cur[2]:'–'}</b></div><div class="tile"><span>流通單位</span><b>${cur?(cur[1]/1e8).toFixed(2):'–'} <small>億</small></b></div><div class="tile"><span>最新持股</span><b>${D.holdings[f].length} <small>檔</small></b></div></div>
+  ${mv.some(r=>r.act)?`<section><h2>買賣金額</h2><p class="sub">往右是買進，往左是賣出，最多列 20 檔</p>${divBars(mv.filter(r=>r.act).sort((a,b)=>Math.abs(b.val)-Math.abs(a.val)).slice(0,20).sort((a,b)=>b.val-a.val).map(r=>({name:esc(nm(r.c))+'<span class="code">'+esc(r.c)+'</span>',href:'#/stock/'+esc(r.c),v:r.val,tip:[[KIND[r.kind],slots(r.act)+' 張'],['剩餘',lots(r.s1)+' 張']]})))}</section>`:''}
+  <section><h2>每日買賣金額</h2><p class="sub">單位億元，點任一天可切換日期</p>${key2}${colChart(DATES.map(d=>{let b=0,s=0;for(const r of agg(d,1,[f]))r.val>0?b+=r.val:s+=r.val;return{date:d,b:b/1e8,s:s/1e8}}),'day','每日買賣金額',' 億',v=>Math.abs(v)<.005?'0':v.toFixed(Math.abs(v)<10&&v%1?1:0))}</section>
+  <section><h2>流通單位數</h2><p class="sub">單位億，增加代表投資人申購；縱軸不一定從 0 開始</p>${lineChart(F.days.map(d=>[d[0],d[1]/1e8]),'流通單位數','億',2)}</section>
+  <section><h2>期間買賣明細</h2><p class="sub">${F.flow[st.date]&&st.n===1?`當日多數持股同比例變動 ${pct(F.flow[st.date]-1)}，已扣除`:'張數與估計金額'}</p>${mv.length?`<div class="tw"><table><thead><tr><th>股票</th><th class="l">動作</th><th>期初張數</th><th>期末張數</th><th>變化</th><th>估計金額</th></tr></thead><tbody>${mv.map(r=>`<tr><td>${slink(r.c)}</td><td class="l">${r.act?dot(r.act):''}${r.split&&!r.act?'疑似配股／分割':KIND[r.kind]}</td><td>${lots(r.s0)}</td><td>${lots(r.s1)}</td><td>${slots(r.s1-r.s0)}</td><td>${r.act?syi(r.val):'–'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">這段期間沒有變動</p>'}</section>
+  <section><h2>最新持股</h2><p class="sub">${last[0]}</p><div class="tw"><table><thead><tr><th>股票</th><th>權重</th><th>張數</th></tr></thead><tbody>${D.holdings[f].map(h=>`<tr><td>${slink(h[0])}</td><td><span class="wb"><i style="width:${h[2]/D.holdings[f][0][2]*100}%"></i></span>${h[2].toFixed(2)}%</td><td>${lots(h[1])}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+function sharesAt(f,c,date){let v=0;for(const[d,s]of(D.hist[f][c]||[])){if(d<=date)v=s;else break}return v}
+function lineChart(pts,label,unit,dp){
+  const ds=pts.map(p=>p[0]),v=pts.map(p=>p[1]);
+  let lo=Math.min(...v),hi=Math.max(...v);if(lo===hi){lo=lo*.9;hi=hi*1.1||1}const pad=(hi-lo)*.12;lo=Math.max(0,lo-pad);hi+=pad;
+  const W=1100,H=220,L=76,R=16,T=12,B=28,X=i=>L+(W-L-R)*(ds.length<2?0:i/(ds.length-1)),Y=x=>T+(H-T-B)*(1-(x-lo)/(hi-lo));
+  const ticks=[0,1,2,3].map(i=>lo+(hi-lo)*i/3),f=x=>x.toLocaleString('zh-TW',{maximumFractionDigits:dp??(hi<20?1:0)});
+  let path='';v.forEach((y,i)=>path+=i?`H${X(i)}V${Y(y)}`:`M${X(0)} ${Y(y)}`);
+  return `<svg class="ch" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${label}走勢" data-u="${unit}" data-d="${esc(JSON.stringify(ds.map((d,i)=>[d,f(v[i]),X(i),Y(v[i])])))}">
+  ${ticks.map(t=>`<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end">${f(t)}</text>`).join('')}
+  ${ds.map((d,i)=>i%Math.ceil(ds.length/8)?'':`<text x="${X(i)}" y="${H-8}" text-anchor="${i?'middle':'start'}">${d.slice(5).replace('-','/')}</text>`).join('')}
+  <path d="${path}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/><line class="cx" y1="${T}" y2="${H-B}" stroke="var(--muted)" visibility="hidden"/><circle class="cd" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2" visibility="hidden"/></svg>`;
+}
+function chart(c){return lineChart(D.dates.filter(d=>d>=START).map(d=>[d,FID.reduce((a,f)=>a+sharesAt(f,c,d),0)/1000]),'合計持有張數','張')}
+function stock(c){
+  const tot=new Map();for(const f of FID)for(const h of D.holdings[f])tot.set(h[0],(tot.get(h[0])||0)+1);
+  if(!c||!D.names[c]){
+    const l=[...tot].sort((a,b)=>b[1]-a[1]).slice(0,60);
+    app.innerHTML=`<h1>看個股</h1><p class="sub">用上方搜尋，或從最多 ETF 持有的股票挑選</p><section><div class="tw"><table><thead><tr><th>股票</th><th>持有的 ETF 檔數</th><th>合計張數</th></tr></thead><tbody>${l.map(([x,n])=>`<tr><td>${slink(x)}</td><td>${n}</td><td>${lots(FID.reduce((a,f)=>a+sharesAt(f,x,'9999'),0))}</td></tr>`).join('')}</tbody></table></div></section>`;return;
+  }
+  const end=DATES[DATES.length-1],at=n=>{const i=D.dates.length-1-n;return D.dates[Math.max(0,i)]};
+  const own=FID.filter(f=>D.hist[f][c]);
+  const rows=own.map(f=>({f,s:sharesAt(f,c,end),w:(D.holdings[f].find(h=>h[0]===c)||[0,0,0])[2],d:[1,5,20].map(n=>{const t=at(n);return t<D.funds[f].days[0][0]?null:sharesAt(f,c,end)-sharesAt(f,c,t)})})).sort((a,b)=>b.s-a.s);
+  const log=C.filter(x=>x.c===c&&(x.act||x.split)).sort((a,b)=>b.date.localeCompare(a.date));
+  app.innerHTML=`<h1>${esc(nm(c))} <span class="code">${esc(c)}</span></h1><p class="sub">目前 ${rows.filter(r=>r.s).length} 檔 ETF 持有</p>
+  <section><h2>合計持有張數</h2><p class="sub">目前追蹤的 ${FID.length} 檔 ETF 加總；縱軸不一定從 0 開始</p>${chart(c)}</section>
+  <section><h2>每日買賣張數</h2><p class="sub">所有追蹤的 ETF 加總</p>${key2}${colChart(DATES.map(d=>{let b=0,s=0;for(const x of C)if(x.c===c&&x.date===d&&!x.split)x.act>0?b+=x.act:s+=x.act;return{date:d,b:b/1000,s:s/1000}}),'stk','每日買賣張數',' 張',v=>v.toLocaleString('zh-TW',{maximumFractionDigits:1}))}</section>
+  <section><h2>各 ETF 持有</h2><div class="tw"><table><thead><tr><th>ETF</th><th>張數</th><th>權重</th><th>近 1 日</th><th>近 5 日</th><th>近 20 日</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${pet(r.f,r.d[0]===null?'hide':moodOf(r.d[0]),32)} ${flink(r.f)}</td><td>${lots(r.s)}</td><td>${r.w?r.w.toFixed(2)+'%':'–'}</td>${r.d.map(x=>`<td>${x===null?'–':slots(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>
+  <section><h2>買賣紀錄</h2><p class="sub">${D.dates[0]} 起</p>${log.length?`<div class="tw"><table><thead><tr><th>日期</th><th class="l">ETF</th><th class="l">動作</th><th>張數變化</th><th>估計金額</th></tr></thead><tbody>${log.map(x=>`<tr><td>${x.date}</td><td class="l">${esc(D.funds[x.f].name)}</td><td class="l">${x.split?'疑似配股／分割':dot(x.act)+KIND[x.k]}</td><td>${slots(x.s1-x.s0)}</td><td>${x.split?'–':syi(x.act*x.p)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">期間內沒有變動</p>'}</section>`;
+}
+function render(){
+  const [,v='',id='']=location.hash.split('/');
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.n===v));
+  $('#tip').style.display='none';
+  app.classList.toggle('wide',v==='board');hlc='';
+  v==='board'?board():v==='etf'?etf(id):v==='stock'?stock(id):overview();
+}
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+app.addEventListener('click',e=>{const y=e.target.closest('[data-day]');if(y){st.date=y.dataset.day;render();return}
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.step)st.date=DATES[DATES.indexOf(st.date)+ +b.dataset.step];
+  else if(b.dataset.d)st.date=b.dataset.d;else if(b.dataset.n)st.n=+b.dataset.n;else if('co'in b.dataset)st.co=b.dataset.co;else return;render();});
+app.addEventListener('change',e=>{if(e.target.id==='date'){st.date=e.target.value;render()}if(e.target.id==='pick')location.hash='#/etf/'+e.target.value});
+const tip=$('#tip');
+function showTip(html,x,y){tip.innerHTML=html;tip.style.display='block';tip.style.left=Math.min(x+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=Math.min(y+14,innerHeight-tip.offsetHeight-8)+'px'}
+function rowTip(r,x,y){showTip(JSON.parse(r.dataset.tip).map(([a,b])=>`<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join(''),x,y)}
+let hlc='';
+function hl(c){if(c===hlc)return;hlc=c;document.querySelectorAll('.t[data-c]').forEach(x=>x.classList.toggle('hl',!!c&&x.dataset.c===c))}
+app.addEventListener('mousemove',e=>{
+  const r=e.target.closest('[data-tip]'),s=e.target.closest('.ch'),c=e.target.closest('[data-c]');
+  hl(c?c.dataset.c:'');
+  if(r)return rowTip(r,e.clientX,e.clientY);
+  if(s){const b=s.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*1100,ps=JSON.parse(s.dataset.d);
+    const p=ps.reduce((a,q)=>Math.abs(q[2]-x)<Math.abs(a[2]-x)?q:a),cx=s.querySelector('.cx'),cd=s.querySelector('.cd');
+    cx.setAttribute('x1',p[2]);cx.setAttribute('x2',p[2]);cd.setAttribute('cx',p[2]);cd.setAttribute('cy',p[3]);
+    cx.setAttribute('visibility','visible');cd.setAttribute('visibility','visible');
+    return showTip(`<div><span>${p[0]}</span><b>${p[1]} ${s.dataset.u}</b></div>`,e.clientX,e.clientY)}
+  tip.style.display='none';});
+app.addEventListener('mouseleave',()=>{tip.style.display='none';hl('')});
+app.addEventListener('focusin',e=>{const c=e.target.closest('[data-c]');if(c)hl(c.dataset.c);const r=e.target.closest('[data-tip]');if(r){const b=r.getBoundingClientRect();rowTip(r,b.left+120,b.bottom-8)}});
+app.addEventListener('focusout',()=>tip.style.display='none');
+const q=$('#q'),sug=$('#sug');
+function hits(){const t=q.value.trim().toLowerCase();if(!t)return[];
+  return [...FID.filter(f=>(f+D.funds[f].name).toLowerCase().includes(t)).map(f=>['etf/'+f,D.funds[f].name,f]),
+  ...Object.keys(D.names).filter(c=>(c+D.names[c]).toLowerCase().includes(t)).map(c=>['stock/'+c,D.names[c],c])].slice(0,8)}
+q.addEventListener('input',()=>{const h=hits();sug.hidden=!q.value.trim();sug.innerHTML=h.length?h.map(x=>`<a href="#/${esc(x[0])}">${esc(x[1])}<span class="code">${esc(x[2])}</span></a>`).join(''):'<a>找不到</a>'});
+q.addEventListener('keydown',e=>{const h=hits();if(e.key==='Enter'&&h[0]){location.hash='#/'+h[0][0];q.value='';sug.hidden=true}if(e.key==='Escape')sug.hidden=true});
+sug.addEventListener('click',()=>{q.value='';sug.hidden=true});
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))sug.hidden=true});
+$('#logo').innerHTML=pet(FID[0],'buy',34);
+render();
+</script>
+</body>
+</html>

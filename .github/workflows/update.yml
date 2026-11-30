@@ -1,0 +1,83 @@
+# 雲端抓取、重建並發布網頁。
+# 目前只能手動執行；試抓通過後，再打開下面的 schedule。
+name: update
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 存檔並發布網頁（不勾＝只試抓，不留下任何變更）
+        type: boolean
+        default: false
+  # schedule:
+  #   - cron: "37 13 * * 1-5"  # 台灣時間週一至週五 21:37（GitHub 可能延遲）
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update
+
+jobs:
+  fetch:
+    runs-on: windows-latest  # 內建 Edge，安聯需要
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: 設為台灣時間
+        run: tzutil /s "Taipei Standard Time"
+      - name: 抓資料
+        run: python fetch.py
+      - name: 試算買賣
+        run: python build.py
+      - name: 各檔結果
+        shell: python
+        run: |
+          import json, sys
+          sys.stdout.reconfigure(encoding="utf-8")
+          funds = json.load(open("data/status.json", encoding="utf-8"))["funds"]
+          for etf, s in funds.items():
+              print(etf, s["last"], s["error"] or "OK")
+      - name: 存檔
+        if: github.event_name == 'schedule' || inputs.publish
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "update data"
+            git pull --rebase
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            git push
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+          exit 0
+
+  publish:
+    needs: fetch
+    if: github.event_name == 'schedule' || inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      TZ: Asia/Taipei
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - run: python3 build.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deploy
+        uses: actions/deploy-pages@v4
