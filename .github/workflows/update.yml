@@ -1,16 +1,17 @@
-# 雲端抓取、重建並發布網頁。
-# 目前只能手動執行；試抓通過後，再打開下面的 schedule。
+# 雲端每晚抓取並存檔。
+# 網頁公開要另外打開：專案變數 PUBLISH_SITE 設為 true 才會發布。
 name: update
 
 on:
   workflow_dispatch:
     inputs:
-      publish:
-        description: 存檔並發布網頁（不勾＝只試抓，不留下任何變更）
+      save:
+        description: 存檔（不勾＝只試抓，不留下任何變更）
         type: boolean
         default: false
-  # schedule:
-  #   - cron: "37 13 * * 1-5"  # 台灣時間週一至週五 21:37（GitHub 可能延遲）
+  schedule:  # 台灣時間週一至週五 21:37、23:17（GitHub 可能延遲）
+    - cron: "37 13 * * 1-5"
+    - cron: "17 15 * * 1-5"
 
 permissions:
   contents: read
@@ -43,7 +44,7 @@ jobs:
           print("RANK", json.load(open("data/rank.json", encoding="utf-8"))["date"])
           print("NAMES", len(json.load(open("data/names.json", encoding="utf-8"))))
       - name: 存檔
-        if: github.event_name == 'schedule' || inputs.publish
+        if: github.event_name == 'schedule' || inputs.save
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -60,7 +61,7 @@ jobs:
 
   publish:
     needs: fetch
-    if: github.event_name == 'schedule' || inputs.publish
+    if: vars.PUBLISH_SITE == 'true' && (github.event_name == 'schedule' || inputs.save)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
