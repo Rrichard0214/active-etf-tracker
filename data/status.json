@@ -1,5 +1,5 @@
 {
- "at": "2026-12-01T12:10",
+ "at": "2026-12-01T13:49",
  "funds": {
   "00981A": {
    "last": "2026-11-30",
@@ -31,7 +31,7 @@
   },
   "00415A": {
    "last": "2026-11-30",
-   "error": null
+   "error": "2026-12-01 TimeoutError: The read operation timed out"
   },
   "00991A": {
    "last": "2026-11-30",
