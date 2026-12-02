@@ -36,12 +36,14 @@ jobs:
         run: |
           import os, sys
           sys.stdout.reconfigure(encoding="utf-8")
+          sys.path.insert(0, os.getcwd())  # shell: python 從暫存檔執行，要自己加專案路徑
           from paste import import_text
           st, msg = import_text(os.environ.get("BODY") or "")
           icon = {"new": "✅", "dup": "ℹ️"}.get(st, "⚠️")
           open("reply.md", "w", encoding="utf-8").write(f"{icon} 00406A {msg}\n")
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write(f"saved={'true' if st == 'new' else 'false'}\n")
+              f.write(f"ok={'true' if st in ('new', 'dup') else 'false'}\n")
           print(st, msg)
       - name: 存檔
         if: steps.imp.outputs.saved == 'true'
@@ -57,8 +59,12 @@ jobs:
         if: always()
         run: |
           [ -f reply.md ] || echo "⚠️ 匯入失敗，請看 Actions 紀錄。" > reply.md
-          gh issue edit "$NUM" --body "（內容已匯入或處理完畢，已清除）"
-          gh issue close "$NUM" --comment "$(cat reply.md)"
+          if [ "${{ steps.imp.outputs.ok }}" = "true" ]; then
+            gh issue edit "$NUM" --body "（已匯入，內容已清除）"
+            gh issue close "$NUM" --comment "$(cat reply.md)"
+          else
+            gh issue comment "$NUM" --body "$(cat reply.md)（內容先保留，請重新複製後另開一個 Issue）"
+          fi
 
   publish:
     needs: import

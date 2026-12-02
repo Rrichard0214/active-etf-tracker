@@ -197,7 +197,13 @@ def parse_ctbc(t):
     total = re.search(r"股票合計\s*([\d.]+)", t)
     if not m or not total:
         return None
-    sec = t[:total.start()].split("權重(%)", 1)[1]
+    sec = t[:total.start()]
+    if re.search(r"\n股票代碼\s*\n", sec):
+        # 手機版是卡片：每個值前面一行欄名，去掉欄名就和電腦版表格一樣
+        sec = sec[re.search(r"\n序號\s*\n", sec).start():]
+        sec = re.sub(r"(?m)^\s*(序號|股票代碼|中文名稱|英文名稱|股數|權重\(%\))\s*$", "", sec)
+    else:
+        sec = sec.split("權重(%)", 1)[1]
     return snap(iso(m[1]), num_after("基金資產總淨值(台幣)", t), num_after("基金在外流通單位數", t),
                 num_after("基金每單位淨值(台幣)", t), rows(sec, float(total[1])))
 
