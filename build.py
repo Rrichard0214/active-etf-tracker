@@ -19,6 +19,8 @@ ROOT = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 from fetch import FUNDS, NAMES, SNAP  # noqa: E402
 
+TOP_N = 10  # 網頁只顯示規模前幾大（2026-12-02 使用者決定）
+
 
 def load():
     out = {}
@@ -144,10 +146,13 @@ def main():
                     near = min(by_code[r["c"]], key=lambda t: abs(t[0] - d0), default=None)
                     r["p"] = near[1] if near else rough.get(r["c"])
 
+    # 網頁只放規模前 TOP_N 大（依 rank.json）；其餘照樣抓存，排名升上來時才有歷史可比
+    rank = json.loads((ROOT / "data" / "rank.json").read_text("utf-8"))
+    top = {x[0] for x in rank["list"][:TOP_N]}
     funds, changes, holdings, hist = {}, [], {}, {}
     for etf, (name, co, _) in FUNDS.items():
         days = snaps[etf]
-        if not days:
+        if not days or etf not in top:
             continue
         ks = {date: round(k, 5) for date, _, k, _ in diffs[etf] if k != 1}
         funds[etf] = {"name": name, "co": co,
@@ -172,7 +177,7 @@ def main():
     status = ROOT / "data" / "status.json"
     data = {"built": dt.datetime.now().isoformat(timespec="minutes"),
             "status": json.loads(status.read_text("utf-8")) if status.exists() else None,
-            "rank": json.loads((ROOT / "data" / "rank.json").read_text("utf-8")),
+            "rank": rank,
             "dates": dates, "names": names, "funds": funds,
             "changes": changes, "holdings": holdings, "hist": hist}
     out = ROOT / "web" / "data.js"
