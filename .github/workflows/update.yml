@@ -9,9 +9,13 @@ on:
         description: 存檔（不勾＝只試抓，不留下任何變更）
         type: boolean
         default: false
-  schedule:  # 台灣時間週一至週五 21:37、23:17（GitHub 可能延遲）
-    - cron: "37 13 * * 1-5"
-    - cron: "17 15 * * 1-5"
+  schedule:  # 台灣時間；GitHub 排程常延遲數小時，所以多排幾次，後面的會補前面沒抓到的
+    - cron: "47 10 * * 1-5"  # 週一至五 18:47
+    - cron: "7 12 * * 1-5"   # 週一至五 20:07
+    - cron: "37 13 * * 1-5"  # 週一至五 21:37
+    - cron: "17 15 * * 1-5"  # 週一至五 23:17
+    - cron: "47 18 * * 1-5"  # 週二至六 02:47
+    - cron: "17 23 * * 1-5"  # 週二至六 07:17
 
 permissions:
   contents: read
