@@ -234,21 +234,36 @@ def get_allianz_latest(code):
 
 
 def fetch_rank():
-    """用證交所的發行單位數 × 收盤價，估算投資國內的主動式 ETF 規模排名"""
+    """投資國內的主動式 ETF 依「台股現貨」規模排名：發行單位數 × 收盤價 × 最新快照的股票權重合計。
+    期貨、現金不算；沒有追蹤持股的 ETF 以基金規模當上限。"""
     info = json.loads(http("https://openapi.twse.com.tw/v1/opendata/t187ap47_L"))
     close = {x["Code"]: x for x in json.loads(http("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"))}
-    out = []
+    size = {}
     for x in info:
         c = x["基金代號"].strip()
         kind = x["基金類型"]
         if "主動" not in kind or not kind.startswith("國內") or c not in close:
             continue
-        size = num(x["發行單位數/轉換數"]) * num(close[c]["ClosingPrice"])
-        out.append([c, x["基金簡稱"].strip(), round(size)])
+        size[c] = (x["基金簡稱"].strip(), num(x["發行單位數/轉換數"]) * num(close[c]["ClosingPrice"]))
+    d = close[next(iter(size))]["Date"] if size else ""
+    try:  # 上櫃的主動式 ETF（櫃買中心沒有基金類型，Capitals 為發行單位數）
+        for x in json.loads(http("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes")):
+            c = x["SecuritiesCompanyCode"].strip()
+            if c.startswith("00") and c.endswith("A") and x["CompanyName"].startswith("主動") and c not in size:
+                size[c] = (x["CompanyName"].strip(), num(x["Capitals"]) * num(x["Close"]))
+    except Exception as e:
+        print("  上櫃 ETF 取得失敗，排名先不含上櫃：", e)
+    out = []
+    for c, (name, v) in size.items():
+        files = sorted((SNAP / c).glob("*.json"))
+        if files:
+            w = sum(x.get("weight") or 0 for x in json.loads(files[-1].read_text("utf-8"))["stocks"])
+            if 30 < w <= 101:
+                v *= min(w, 100) / 100
+        out.append([c, name, round(v)])
     if len(out) < 15:
         raise ValueError("規模排名只有 %d 檔" % len(out))
     out.sort(key=lambda r: -r[2])
-    d = close[out[0][0]]["Date"]
     (ROOT / "data" / "rank.json").write_text(json.dumps(
         {"date": "%d-%s-%s" % (int(d[:-4]) + 1911, d[-4:-2], d[-2:]), "list": out}, ensure_ascii=False), "utf-8")
 
@@ -343,9 +358,21 @@ def main():
                 if back > 5 or (s and back > 2):
                     done.add(day.isoformat())
                 streak = 0
+                if s:
+                    err = None
             except Blocked as e:
                 err = str(e)
                 break
+            except ValueError as e:
+                # 剛成立尚未開始建倉的歷史日（持股 0 檔），超過 5 天就記錄不再重查
+                if "持股只有 0 檔" in str(e) and back > 5:
+                    done.add(day.isoformat())
+                    streak = 0
+                    continue
+                err = "%s %s: %s" % (day, type(e).__name__, e)
+                streak += 1
+                if streak >= 3:
+                    break
             except Exception as e:
                 err = "%s %s: %s" % (day, type(e).__name__, e)
                 streak += 1
