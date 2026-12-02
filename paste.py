@@ -72,7 +72,7 @@ def import_text(t, quiet_not_ctbc=False):
     """匯入一段頁面文字，回傳 (status, message)
     status: 'new' | 'dup' | 'skip' | 'err'
     """
-    t = t.replace("\r\n", "\n").replace("\r", "\n")
+    t = t.replace("\r\n", "\n").replace("\r", "\n").replace("\xa0", " ").replace("　", " ")
     if "00406A" not in t:
         if quiet_not_ctbc:
             return "skip", ""

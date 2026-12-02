@@ -1,0 +1,87 @@
+# 手機匯入中信 00406A：專案擁有者開一個標題含 00406A 的 Issue，內文貼上中信持股頁的文字。
+# 別人開的 Issue 一律不處理。Issue 內容只經環境變數傳遞，不放進指令。
+name: ctbc-issue
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ctbc-issue
+
+jobs:
+  import:
+    if: github.event.issue.user.login == github.repository_owner && contains(github.event.issue.title, '00406A')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+    outputs:
+      saved: ${{ steps.imp.outputs.saved }}
+    env:
+      TZ: Asia/Taipei
+      GH_TOKEN: ${{ github.token }}
+      NUM: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: 匯入
+        id: imp
+        env:
+          BODY: ${{ github.event.issue.body }}
+        shell: python
+        run: |
+          import os, sys
+          sys.stdout.reconfigure(encoding="utf-8")
+          from paste import import_text
+          st, msg = import_text(os.environ.get("BODY") or "")
+          icon = {"new": "✅", "dup": "ℹ️"}.get(st, "⚠️")
+          open("reply.md", "w", encoding="utf-8").write(f"{icon} 00406A {msg}\n")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"saved={'true' if st == 'new' else 'false'}\n")
+          print(st, msg)
+      - name: 存檔
+        if: steps.imp.outputs.saved == 'true'
+        run: |
+          python build.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git commit -m "Import 00406A"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 10; done
+          exit 1
+      - name: 回覆並關閉
+        if: always()
+        run: |
+          [ -f reply.md ] || echo "⚠️ 匯入失敗，請看 Actions 紀錄。" > reply.md
+          gh issue edit "$NUM" --body "（內容已匯入或處理完畢，已清除）"
+          gh issue close "$NUM" --comment "$(cat reply.md)"
+
+  publish:
+    needs: import
+    if: needs.import.outputs.saved == 'true' && vars.PUBLISH_SITE == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      TZ: Asia/Taipei
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - run: python3 build.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deploy
+        uses: actions/deploy-pages@v4
